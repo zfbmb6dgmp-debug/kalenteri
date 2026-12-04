@@ -45,21 +45,41 @@ export function createStore(config) {
       for (const [id, un] of evUnsubs) {
         if (!ids.has(id)) { un(); evUnsubs.delete(id); eventsByGroup.delete(id); }
       }
-      for (const id of ids) {
-        if (evUnsubs.has(id)) continue;
-        evUnsubs.set(id, onSnapshot(collection(db, 'groups', id, 'events'), es => {
-          eventsByGroup.set(id, es.docs.map(d => ({ ...d.data(), id: d.id, groupId: id })));
-          notify();
-        }, err => console.error('events', err)));
+      // Älä aloita tapahtumien lukua ennen kuin jäsenyys on vahvistettu palvelimella
+      // (muuten säännöt hylkäävät luvan juuri liittymisen jälkeen).
+      for (const d of snap.docs) {
+        if (!d.metadata.hasPendingWrites) attachEvents(d.id);
       }
       notify();
-    }, err => console.error('groups', err));
+    }, err => report('groups', err));
+  }
+
+  function report(what, err) {
+    console.error(what, err);
+    store.error = `${what}: ${err.code || err.message}`;
+    notify();
+  }
+
+  // Tapahtumien luku. Jos se epäonnistuu, yritetään uudelleen muutaman kerran.
+  function attachEvents(id, attempt = 0) {
+    if (evUnsubs.has(id)) return;
+    const un = onSnapshot(collection(db, 'groups', id, 'events'), es => {
+      store.error = null;
+      eventsByGroup.set(id, es.docs.map(d => ({ ...d.data(), id: d.id, groupId: id })));
+      notify();
+    }, err => {
+      evUnsubs.delete(id);
+      if (attempt < 4) setTimeout(() => { if (groups.some(g => g.id === id)) attachEvents(id, attempt + 1); }, 1500 * (attempt + 1));
+      else report('tapahtumien luku', err);
+    });
+    evUnsubs.set(id, un);
   }
 
   const store = {
     mode: 'cloud',
     needsAuth: true,
     user: null,
+    error: null,
     get groups() { return groups; },
     get events() { return [...eventsByGroup.values()].flat(); },
 

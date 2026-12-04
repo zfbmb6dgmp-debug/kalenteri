@@ -436,5 +436,11 @@ $('#view').addEventListener('touchend', e => {
 
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
 
-await store.start(() => { if (store.needsAuth) closeDlg(); render(); });
+let lastErr = null;
+await store.start(() => {
+  if (store.needsAuth) closeDlg();
+  render();
+  if (store.error && store.error !== lastErr) toast('Virhe: ' + store.error);
+  lastErr = store.error;
+});
 render();
