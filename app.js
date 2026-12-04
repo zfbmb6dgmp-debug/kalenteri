@@ -41,6 +41,27 @@ function toast(msg) {
   clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 3500);
 }
 
+/* ---------- Kutsulinkki (?join=KOODI) ---------- */
+// Linkin koodi talletetaan ja käytetään heti kirjautumisen jälkeen.
+{
+  const code = new URLSearchParams(location.search).get('join');
+  if (code) {
+    try { localStorage.setItem('cal.pendingJoin', code.trim().toUpperCase()); } catch {}
+    history.replaceState(null, '', location.pathname + location.hash);
+  }
+}
+const pendingJoin = () => { try { return localStorage.getItem('cal.pendingJoin'); } catch { return null; } };
+const clearPendingJoin = () => { try { localStorage.removeItem('cal.pendingJoin'); } catch {} };
+let joining = false;
+async function tryPendingJoin() {
+  const code = pendingJoin();
+  if (!code || joining || store.mode !== 'cloud' || store.needsAuth) return;
+  joining = true;
+  try { await store.joinGroup(code); toast('Liityit ryhmään.'); }
+  catch (er) { toast(er.message); }
+  clearPendingJoin(); joining = false;
+}
+
 /* ---------- Päärender ---------- */
 function render() {
   const auth = $('#auth');
@@ -50,6 +71,7 @@ function render() {
     return;
   }
   auth.hidden = true; auth.dataset.ready = ''; $('#app').hidden = false;
+  tryPendingJoin();
 
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.view === view));
   $('#chips').innerHTML = store.groups.map(g =>
@@ -297,7 +319,8 @@ function openMenu() {
     $('#signout').onclick = async () => { closeDlg(); await store.signOut(); };
   }
   dlg.querySelectorAll('[data-share]').forEach(b => b.onclick = async () => {
-    const text = `Liity kalenteriryhmääni "${b.dataset.name}" koodilla ${b.dataset.share}\n${location.href.split('#')[0]}`;
+    const link = `${location.origin}${location.pathname}?join=${encodeURIComponent(b.dataset.share)}`;
+    const text = `Liity kalenteriryhmääni "${b.dataset.name}":\n${link}\n(Koodi: ${b.dataset.share})`;
     if (navigator.share) { try { await navigator.share({ text }); } catch {} }
     else { try { await navigator.clipboard.writeText(text); toast('Kutsu kopioitu leikepöydälle.'); } catch { err(text); } }
   });
@@ -314,6 +337,7 @@ function renderAuth() {
   let signup = false;
   const draw = () => {
     auth.innerHTML = `<div class="card"><h1>Perhekalenteri</h1>
+      ${pendingJoin() ? '<p class="meta" style="text-align:center">Sinut on kutsuttu ryhmään. Kirjaudu tai luo tunnus, niin liityt automaattisesti.</p>' : ''}
       <form id="aForm">
         ${signup ? '<label>Nimi</label><input id="a-name" required autocomplete="name">' : ''}
         <label>Sähköposti</label><input id="a-mail" type="email" required autocomplete="email">
