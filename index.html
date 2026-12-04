@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Kalenteri">
+<meta name="theme-color" content="#2f6fed">
+<title>Perhekalenteri</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<section id="auth" hidden></section>
+
+<div id="app" hidden>
+  <header class="top">
+    <div class="row">
+      <div class="nav">
+        <button id="prev" aria-label="Edellinen">‹</button>
+        <button id="today">Tänään</button>
+        <button id="next" aria-label="Seuraava">›</button>
+      </div>
+      <button id="menuBtn" class="ghost" aria-label="Ryhmät ja asetukset">☰</button>
+    </div>
+    <h1 id="title"></h1>
+    <div class="tabs" id="tabs">
+      <button data-view="month">Kuukausi</button>
+      <button data-view="week">Viikko</button>
+      <button data-view="day">Päivä</button>
+    </div>
+    <div class="chips" id="chips"></div>
+  </header>
+  <main id="view"></main>
+  <button id="fab" aria-label="Lisää tapahtuma">+</button>
+</div>
+
+<dialog id="dlg"></dialog>
+<div id="toast" role="status"></div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
